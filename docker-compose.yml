@@ -165,6 +165,18 @@ services:
       - "8025:8025"            # interface web : http://localhost:8025
       - "1025:1025"            # SMTP
 
+  # ---------------------------------------------------------------- Redis (compteurs du limiteur de débit, cache)
+  # Données éphémères (compteurs sur 3 min) : pas de volume, une perte au redémarrage est sans conséquence.
+  redis:
+    image: redis:8-alpine
+    container_name: redis
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   # ---------------------------------------------------------------- Application Rails (boutique React + admin Rails)
   # Écrit dans la base "shop" de pg-source : ses changements sont donc répliqués vers pg-target par Debezium.
   web:
@@ -177,6 +189,8 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      redis:
+        condition: service_healthy
       # Le connecteur source doit connaître les nouvelles tables avant que l'app n'y écrive
       connect-init:
         condition: service_completed_successfully
@@ -191,6 +205,7 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
       APP_HOST: localhost:3000
+      REDIS_URL: redis://redis:6379/0
     volumes:
       - ./app:/rails
       - bundle:/usr/local/bundle          # gems (hors du disque Windows, plus rapide)

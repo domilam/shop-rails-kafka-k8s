@@ -58,8 +58,9 @@ Invoke-Kubectl create configmap postgres-init -n shop --from-file=01-init.sql=..
 Invoke-Kubectl apply -f 10-postgres.yaml
 Invoke-Kubectl rollout status statefulset/postgres -n shop --timeout=180s
 
-Write-Host "==> Mailpit et configuration de l'app" -ForegroundColor Cyan
-Invoke-Kubectl apply -f 20-mailpit.yaml -f 30-web-config.yaml
+Write-Host "==> Redis, Mailpit et configuration de l'app" -ForegroundColor Cyan
+Invoke-Kubectl apply -f 15-redis.yaml -f 20-mailpit.yaml -f 30-web-config.yaml
+Invoke-Kubectl rollout status deployment/redis -n shop --timeout=120s
 
 Write-Host "==> Migrations (Job, une seule fois par déploiement)" -ForegroundColor Cyan
 Invoke-Kubectl delete job web-migrate -n shop --ignore-not-found | Out-Null

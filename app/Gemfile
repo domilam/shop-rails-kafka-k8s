@@ -33,3 +33,5 @@ gem "devise-two-factor"
 gem "rqrcode"
 # Front React/TypeScript bundlé par Vite
 gem "vite_rails"
+
+gem "redis", "~> 5.4"
