@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= content_for(:title) || "Admin" %> · Shop admin</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag :app %>
+  </head>
+
+  <body class="admin">
+    <header class="navbar">
+      <div class="container navbar-inner">
+        <%= link_to "Shop admin", admin_root_path, class: "brand" %>
+        <nav class="nav-links">
+          <%= link_to "Orders", admin_orders_path, class: ("active" if controller_name == "orders") %>
+          <%= link_to "Products", admin_products_path, class: ("active" if controller_name == "products") %>
+          <%= link_to "Customers", admin_customers_path, class: ("active" if controller_name == "customers") %>
+        </nav>
+        <div class="nav-account">
+          <%= link_to "Back to shop", root_path %>
+          <%= button_to "Sign out", destroy_customer_session_path, method: :delete, class: "link-button" %>
+        </div>
+      </div>
+    </header>
+    <main class="container">
+      <%= render "shared/flash" %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

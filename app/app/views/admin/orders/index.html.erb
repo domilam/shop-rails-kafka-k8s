@@ -1,0 +1,30 @@
+<% content_for :title, "Orders" %>
+<div class="page-header">
+  <h1>Orders</h1>
+  <nav class="filters">
+    <%= link_to "All", admin_orders_path, class: ("active" if @status.nil?) %>
+    <% Order.statuses.each_key do |status| %>
+      <%= link_to status.humanize, admin_orders_path(status: status), class: ("active" if @status == status) %>
+    <% end %>
+  </nav>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>#</th><th>Date</th><th>Customer</th><th>Status</th><th class="num">Excl. tax</th><th class="num">Tax</th><th class="num">Total</th></tr>
+  </thead>
+  <tbody>
+    <% @orders.each do |order| %>
+      <tr>
+        <td><%= link_to "##{order.id}", admin_order_path(order) %></td>
+        <td><%= l(order.created_at, format: :short) %></td>
+        <td><%= order.customer.full_name %> <span class="muted"><%= order.customer.email %></span></td>
+        <td><%= status_badge(order) %></td>
+        <td class="num"><%= eur(order.subtotal) %></td>
+        <td class="num"><%= eur(order.tax_amount) %></td>
+        <td class="num"><strong><%= eur(order.amount) %></strong></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% if @orders.empty? %><p class="muted">No orders.</p><% end %>

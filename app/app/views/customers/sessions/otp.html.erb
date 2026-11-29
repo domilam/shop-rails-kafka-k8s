@@ -1,0 +1,16 @@
+<div class="card auth-card">
+  <h1>Two-factor authentication</h1>
+  <p class="muted">Step 2 of 2 · enter the 6-digit code from your authenticator app.</p>
+
+  <%= form_with url: customer_otp_path, method: :post do |f| %>
+    <div class="field">
+      <%= f.label :otp_attempt, "Authentication code" %>
+      <%= f.text_field :otp_attempt, autofocus: true, required: true, autocomplete: "one-time-code",
+                       inputmode: "numeric", maxlength: 12, class: "code-input" %>
+      <small class="muted">Lost your phone? Enter one of your backup codes instead.</small>
+    </div>
+    <%= f.submit "Verify", class: "button button-block" %>
+  <% end %>
+
+  <p class="auth-links"><%= link_to "Start over", new_customer_session_path %></p>
+</div>

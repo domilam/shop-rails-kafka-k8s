@@ -1,0 +1,27 @@
+# ------------------------------------------------------------ Secrets (never committed)
+.env
+!.env.example
+app/config/master.key
+app/config/credentials/*.key
+
+# ------------------------------------------------------------ Local / generated
+instruction.txt
+app/node_modules/
+app/log/*
+!app/log/.keep
+app/tmp/*
+!app/tmp/.keep
+app/storage/*
+app/public/assets/
+app/public/vite/
+app/public/vite-dev/
+app/public/vite-test/
+app/.byebug_history
+app/coverage/
+
+# ------------------------------------------------------------ OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

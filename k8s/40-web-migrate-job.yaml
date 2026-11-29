@@ -1,0 +1,27 @@
+# Job = tâche qui s'exécute UNE fois jusqu'au bout. Les migrations doivent tourner une seule fois par
+# déploiement, pas au démarrage de chaque copie de l'app (3 copies = 3 migrations concurrentes).
+# deploy.ps1 supprime l'ancien Job, applique celui-ci et attend qu'il réussisse avant de déployer l'app.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: web-migrate
+  namespace: shop
+spec:
+  backoffLimit: 6            # réessaie (Postgres peut ne pas être prêt au tout premier essai)
+  template:
+    metadata:
+      labels:
+        app: web-migrate
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: shop-web:1.0
+          imagePullPolicy: IfNotPresent   # image construite en local, pas dans un registre
+          command: ["sh", "-c", "bin/rails db:migrate && bin/rails db:seed"]
+          envFrom:
+            - configMapRef: { name: shop-web-config }
+            - secretRef: { name: shop-web-secrets }
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }

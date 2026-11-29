@@ -1,0 +1,6 @@
+<% content_for :title, "Catalog" %>
+<% content_for :head, vite_javascript_tag("application.tsx") %>
+
+<div data-react-component="Catalog" data-customer-id="<%= current_customer.id %>">
+  <p class="muted">Loading catalog…</p>
+</div>

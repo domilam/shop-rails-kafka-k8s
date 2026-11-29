@@ -1,0 +1,6 @@
+# Namespace = un "dossier" qui regroupe tous les objets de la boutique.
+# Tout supprimer d'un coup :  kubectl delete namespace shop
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop

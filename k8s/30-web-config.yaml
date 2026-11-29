@@ -1,0 +1,17 @@
+# Configuration NON secrète de l'app, injectée en variables d'environnement dans les Pods.
+# Les secrets (clés, mots de passe) sont dans le Secret "shop-web-secrets", créé par deploy.ps1.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-web-config
+  namespace: shop
+data:
+  RAILS_ENV: production
+  RAILS_LOG_LEVEL: info
+  DATABASE_HOST: postgres        # nom du Service Postgres = nom DNS dans le cluster
+  DATABASE_PORT: "5432"
+  DATABASE_USERNAME: postgres
+  SMTP_HOST: mailpit             # idem pour Mailpit
+  SMTP_PORT: "1025"
+  APP_HOST: localhost:3000       # utilisé dans les liens des emails
+  FORCE_SSL: "false"             # HTTP simple en local ; en vrai, TLS terminé par l'ingress

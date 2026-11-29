@@ -1,0 +1,157 @@
+/* Styles partagés : boutique (React), pages de compte (Devise) et back-office. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1c2430;
+  --muted: #5f6b7a;
+  --border: #dde2e8;
+  --primary: #2453c7;
+  --primary-hover: #1b419f;
+  --ok-bg: #e3f4ea;   --ok-text: #17663a;
+  --warn-bg: #fdf1dc; --warn-text: #8a5300;
+  --danger-bg: #fde6e6; --danger-text: #a3212a;
+  --info-bg: #e5edfd; --info-text: #23439b;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+h2 { font-size: 1.15rem; margin: 1.25rem 0 0.75rem; }
+h3 { font-size: 1rem; margin: 0; }
+a { color: var(--primary); }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.text-warn { color: var(--warn-text); font-weight: 600; }
+
+.container { max-width: 1200px; margin: 0 auto; padding: 0 1.25rem; }
+main.container { padding-top: 1.5rem; padding-bottom: 3rem; }
+
+/* ------------------------------------------------------------ Barre de navigation */
+.navbar { background: var(--surface); border-bottom: 1px solid var(--border); }
+.navbar-inner { display: flex; align-items: center; gap: 1.5rem; min-height: 56px; }
+.brand { font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
+.nav-links { display: flex; gap: 1rem; }
+.nav-links a, .filters a { color: var(--muted); text-decoration: none; padding: 0.25rem 0; }
+.nav-links a.active, .nav-links a:hover, .filters a.active { color: var(--text); border-bottom: 2px solid var(--primary); }
+.nav-account { margin-left: auto; display: flex; align-items: center; gap: 1rem; }
+.nav-account form { margin: 0; }
+body.admin .navbar { background: #1c2430; }
+body.admin .brand, body.admin .nav-account a, body.admin .nav-account .link-button { color: #fff; }
+body.admin .nav-links a { color: #b9c3d0; }
+body.admin .nav-links a.active, body.admin .nav-links a:hover { color: #fff; }
+
+/* ------------------------------------------------------------ Composants */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+.button {
+  display: inline-block; border: 0; border-radius: 8px; padding: 0.6rem 1rem;
+  background: var(--primary); color: #fff; font: inherit; font-weight: 600;
+  text-decoration: none; text-align: center; cursor: pointer;
+}
+.button:hover { background: var(--primary-hover); }
+.button:disabled { background: #a9b4c4; cursor: not-allowed; }
+.button-block { display: block; width: 100%; margin-top: 1rem; }
+.button-small { padding: 0.35rem 0.75rem; font-size: 0.9rem; }
+.link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; }
+.link-button.danger { color: var(--danger-text); }
+
+.badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: #eceff3; color: var(--muted); }
+.badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+.badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+.badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+.badge-info { background: var(--info-bg); color: var(--info-text); }
+
+.flash { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+.flash ul { margin: 0.5rem 0 0; padding-left: 1.25rem; }
+.flash-notice { background: var(--ok-bg); color: var(--ok-text); }
+.flash-alert { background: var(--danger-bg); color: var(--danger-text); }
+
+/* ------------------------------------------------------------ Formulaires */
+.field { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 1rem; }
+.field label { font-weight: 600; font-size: 0.9rem; }
+.field-row { display: flex; gap: 1rem; flex-wrap: wrap; }
+.field-row .field { flex: 1 1 160px; }
+.field-row .field.grow { flex: 3 1 260px; }
+.field.checkbox { flex-direction: row; align-items: center; gap: 0.5rem; }
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="search"], textarea, select {
+  font: inherit; padding: 0.55rem 0.7rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--text); width: 100%;
+}
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--primary); outline-offset: -1px; border-color: var(--primary); }
+.code-input { font-family: ui-monospace, Consolas, monospace; font-size: 1.3rem; letter-spacing: 0.25em; text-align: center; }
+.form-card { max-width: 760px; }
+.form-actions { display: flex; align-items: center; gap: 1rem; }
+
+/* Pages de compte (Devise / MFA) */
+.auth-card { max-width: 440px; margin: 2rem auto; }
+.auth-card.wide { max-width: 560px; }
+.auth-card h1 { margin-bottom: 0.25rem; }
+.auth-card form { margin-top: 1.25rem; }
+.auth-links, .auth-card > a:not(.button), .auth-card > br + a { display: inline-block; margin-top: 1rem; }
+#error_explanation { background: var(--danger-bg); color: var(--danger-text); padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
+#error_explanation h2 { font-size: 0.95rem; margin: 0 0 0.25rem; }
+.steps { padding-left: 1.25rem; }
+.qr { display: flex; justify-content: center; margin: 1rem 0; }
+.qr svg { width: 200px; height: 200px; background: #fff; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
+.secret { display: block; margin-top: 0.5rem; padding: 0.5rem; background: var(--bg); border-radius: 6px; word-break: break-all; }
+.backup-codes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; list-style: none; padding: 1rem; background: var(--bg); border-radius: 8px; }
+.backup-codes code { font-size: 1.05rem; letter-spacing: 0.05em; }
+.details { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.25rem; margin: 0; }
+.details dt { color: var(--muted); }
+.details dd { margin: 0; }
+
+/* ------------------------------------------------------------ Tableaux (admin, commandes) */
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.page-header h1 { margin: 0; }
+.page-header input[type="search"] { max-width: 280px; }
+.filters { display: flex; gap: 1rem; }
+.table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-top: 1rem; }
+.table th, .table td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+.table th { background: #f0f2f5; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.table th.num, .table td.num { text-align: right; }
+.table tfoot td { border-bottom: 0; }
+.table .actions { display: flex; gap: 0.75rem; align-items: center; justify-content: flex-end; }
+.table .actions form { margin: 0; }
+.row-muted td { color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.grid-2 .card h2 { margin-top: 0; }
+
+/* ------------------------------------------------------------ Boutique (React) */
+.shop-layout { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
+@media (max-width: 900px) { .shop-layout { grid-template-columns: 1fr; } }
+.product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+.product-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.product-head { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; }
+.product-description { margin: 0; color: var(--muted); font-size: 0.9rem; flex: 1; }
+.product-price { display: flex; flex-direction: column; }
+.product-price strong { font-size: 1.25rem; }
+.product-price .muted { font-size: 0.85rem; }
+.product-actions { display: flex; gap: 0.5rem; }
+.product-actions input { width: 76px; flex: none; }
+.product-actions .button { flex: 1; }
+
+.cart { position: sticky; top: 1rem; }
+.cart h2 { margin-top: 0; }
+.cart-lines { list-style: none; padding: 0; margin: 0; }
+.cart-line { display: grid; grid-template-columns: 1fr auto 80px; gap: 0.5rem; align-items: center; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.cart-line-name { display: flex; flex-direction: column; font-size: 0.9rem; }
+.cart-line-name .muted { font-size: 0.8rem; }
+.qty { display: flex; align-items: center; gap: 0.4rem; }
+.qty button { width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; font-size: 1rem; line-height: 1; }
+.qty button:disabled { opacity: 0.4; cursor: not-allowed; }
+.totals { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem; margin: 1rem 0 0; }
+.totals dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.totals .grand { font-weight: 700; font-size: 1.1rem; padding-top: 0.25rem; }
+
+.order-card { margin-bottom: 0.75rem; padding: 0; }
+.order-card summary { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.25rem; cursor: pointer; }
+.order-card summary .num { margin-left: auto; }
+.order-card .order-title { font-weight: 600; }
+.order-card .table { border: 0; border-top: 1px solid var(--border); border-radius: 0; margin: 0; }

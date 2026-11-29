@@ -1,0 +1,74 @@
+# PostgreSQL : application "à état" (des données sur disque) => StatefulSet + volume persistant.
+# Le mot de passe vient du Secret "postgres-secret" et le script d'init du ConfigMap "postgres-init",
+# tous deux créés par deploy.ps1 (pas de secret écrit en clair dans ce fichier).
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: shop
+spec:
+  clusterIP: None          # service "headless" : le nom DNS "postgres" pointe directement sur le Pod
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: shop
+spec:
+  serviceName: postgres
+  replicas: 1              # une seule instance : la réplication Postgres demande un opérateur (ex. CloudNativePG)
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          args: ["-c", "wal_level=logical", "-c", "max_replication_slots=4", "-c", "max_wal_senders=4"]
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: shop
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: postgres-secret, key: password }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          # Prêt = accepte les connexions. Tant que ce n'est pas le cas, le Service ne lui envoie rien.
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres", "-d", "shop"]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: init
+          configMap:
+            name: postgres-init   # = sql/source-init.sql (tables customers/orders, rôle debezium, publication)
+  # Un disque par Pod, créé automatiquement et conservé même si le Pod est supprimé
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

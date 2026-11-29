@@ -1,0 +1,27 @@
+<header class="navbar">
+  <div class="container navbar-inner">
+    <%= link_to "Shop", root_path, class: "brand" %>
+    <% if customer_signed_in? && current_customer.mfa_enabled? %>
+      <nav class="nav-links">
+        <%= link_to "Catalog", root_path, class: ("active" if current_page?(root_path)) %>
+        <%= link_to "My orders", my_orders_path, class: ("active" if current_page?(my_orders_path)) %>
+        <% if current_customer.admin? %>
+          <%= link_to "Admin", admin_root_path %>
+        <% end %>
+      </nav>
+    <% end %>
+    <div class="nav-account">
+      <% if customer_signed_in? %>
+        <span class="muted"><%= current_customer.email %></span>
+        <% if current_customer.mfa_enabled? %>
+          <%= link_to "Account", edit_customer_registration_path %>
+          <%= link_to "Security", mfa_path %>
+        <% end %>
+        <%= button_to "Sign out", destroy_customer_session_path, method: :delete, class: "link-button" %>
+      <% else %>
+        <%= link_to "Sign in", new_customer_session_path %>
+        <%= link_to "Create account", new_customer_registration_path, class: "button button-small" %>
+      <% end %>
+    </div>
+  </div>
+</header>

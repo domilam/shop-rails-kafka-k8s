@@ -1,0 +1,65 @@
+# L'application : sans état (sessions dans un cookie chiffré) => Deployment avec plusieurs copies.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: shop
+spec:
+  replicas: 3                       # état désiré : 3 Pods en permanence
+  selector:
+    matchLabels:
+      app: web
+  # Mise à jour progressive : on ajoute 1 Pod neuf, on attend qu'il soit prêt, puis on retire 1 ancien.
+  # maxUnavailable: 0 => jamais moins de 3 Pods prêts pendant une mise à jour (pas de coupure).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: web
+          image: shop-web:1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 3000 }
+          envFrom:
+            - configMapRef: { name: shop-web-config }
+            - secretRef: { name: shop-web-secrets }
+          # Sondes de santé sur /up (route Rails de health check) :
+          #  - startup   : laisse jusqu'à 60 s au démarrage avant les autres sondes
+          #  - readiness : "prêt à recevoir du trafic ?" Non => retiré du Service, mais pas redémarré
+          #  - liveness  : "encore vivant ?" Non 3 fois de suite => Kubernetes redémarre le conteneur
+          startupProbe:
+            httpGet: { path: /up, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /up, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /up, port: http }
+            periodSeconds: 10
+            failureThreshold: 3
+          # Réservation et plafond de ressources par Pod (au-delà de la limite mémoire : redémarrage)
+          resources:
+            requests: { cpu: 100m, memory: 200Mi }
+            limits: { memory: 400Mi }
+---
+# Point d'entrée unique et stable, qui répartit les requêtes entre les Pods prêts.
+# type LoadBalancer : publié sur http://localhost:3000 par Docker Desktop.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: shop
+spec:
+  type: LoadBalancer
+  selector:
+    app: web                        # tous les Pods portant ce label, quels qu'ils soient
+  ports:
+    - { name: http, port: 3000, targetPort: http }

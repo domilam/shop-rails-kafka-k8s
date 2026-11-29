@@ -1,0 +1,22 @@
+<% content_for :title, "Customers" %>
+<h1>Customers</h1>
+
+<table class="table">
+  <thead>
+    <tr><th>#</th><th>Name</th><th>Email</th><th>Email confirmed</th><th>MFA</th><th>Locked</th><th class="num">Orders</th><th>Role</th></tr>
+  </thead>
+  <tbody>
+    <% @customers.each do |customer| %>
+      <tr>
+        <td><%= customer.id %></td>
+        <td><%= customer.full_name %></td>
+        <td><%= customer.email %></td>
+        <td><%= customer.confirmed? ? tag.span("Yes", class: "badge badge-ok") : tag.span("Pending", class: "badge badge-warn") %></td>
+        <td><%= customer.mfa_enabled? ? tag.span("On", class: "badge badge-ok") : tag.span("Not set up", class: "badge") %></td>
+        <td><%= customer.access_locked? ? tag.span("Locked", class: "badge badge-danger") : "—" %></td>
+        <td class="num"><%= customer.orders_count %></td>
+        <td><%= customer.admin? ? "Admin" : "Customer" %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>

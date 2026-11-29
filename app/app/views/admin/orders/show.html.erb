@@ -1,0 +1,58 @@
+<% content_for :title, "Order ##{@order.id}" %>
+<div class="page-header">
+  <h1>Order #<%= @order.id %> <%= status_badge(@order) %></h1>
+  <%= link_to "← All orders", admin_orders_path %>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <dl class="details">
+      <dt>Customer</dt><dd><%= @order.customer.full_name %> · <%= @order.customer.email %></dd>
+      <dt>Placed on</dt><dd><%= l(@order.created_at, format: :long) %></dd>
+      <dt>Last update</dt><dd><%= l(@order.updated_at, format: :long) %></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2>Change status</h2>
+    <% if @order.cancelled? %>
+      <p class="muted">This order is cancelled; its stock was returned.</p>
+    <% else %>
+      <%= form_with model: [:admin, @order], method: :patch do |f| %>
+        <div class="field">
+          <%= f.select :status, Order.status_options, {}, {} %>
+        </div>
+        <p class="muted">Cancelling returns the reserved quantities to stock.</p>
+        <%= f.submit "Update status", class: "button" %>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<table class="table">
+  <thead>
+    <tr><th>Product</th><th class="num">Qty</th><th class="num">Unit price (excl. tax)</th><th class="num">Tax rate</th>
+        <th class="num">Excl. tax</th><th class="num">Tax</th><th class="num">Total</th></tr>
+  </thead>
+  <tbody>
+    <% @order.order_items.each do |item| %>
+      <tr>
+        <td><%= item.product.name %> <code class="muted"><%= item.product.sku %></code></td>
+        <td class="num"><%= item.quantity %></td>
+        <td class="num"><%= eur(item.unit_price) %></td>
+        <td class="num"><%= percent(item.tax_rate) %></td>
+        <td class="num"><%= eur(item.line_subtotal) %></td>
+        <td class="num"><%= eur(item.line_tax) %></td>
+        <td class="num"><%= eur(item.line_total) %></td>
+      </tr>
+    <% end %>
+    <% if @order.order_items.empty? %>
+      <tr><td colspan="7" class="muted">Legacy order (created before the shop app): no line details.</td></tr>
+    <% end %>
+  </tbody>
+  <tfoot>
+    <tr><td colspan="6" class="num">Total excl. tax</td><td class="num"><%= eur(@order.subtotal) %></td></tr>
+    <tr><td colspan="6" class="num">Tax</td><td class="num"><%= eur(@order.tax_amount) %></td></tr>
+    <tr><td colspan="6" class="num"><strong>Total</strong></td><td class="num"><strong><%= eur(@order.amount) %></strong></td></tr>
+  </tfoot>
+</table>

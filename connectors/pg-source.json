@@ -1,0 +1,24 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+
+  "database.hostname": "pg-source",
+  "database.port": "5432",
+  "database.user": "debezium",
+  "database.password": "debezium",
+  "database.dbname": "shop",
+
+  "topic.prefix": "src",
+  "schema.include.list": "public",
+  "table.include.list": "public.customers,public.orders,public.products,public.order_items",
+  "column.exclude.list": "public\\.customers\\.(encrypted_password|reset_password_token|confirmation_token|unlock_token|otp_secret|otp_backup_codes|consumed_timestep)",
+
+  "plugin.name": "pgoutput",
+  "publication.name": "dbz_publication",
+  "publication.autocreate.mode": "disabled",
+  "slot.name": "debezium_shop",
+
+  "snapshot.mode": "initial",
+  "tombstones.on.delete": "true",
+  "heartbeat.interval.ms": "10000"
+}

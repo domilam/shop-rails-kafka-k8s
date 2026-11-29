@@ -1,0 +1,4 @@
+# Files run inside Linux containers: always keep LF line endings, even on Windows
+* text=auto eol=lf
+# PowerShell scripts are run on Windows
+*.ps1 text eol=crlf

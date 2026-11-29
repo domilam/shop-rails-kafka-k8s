@@ -1,0 +1,39 @@
+# Mailpit : capture les emails de l'app. Sans état => simple Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mailpit
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mailpit
+  template:
+    metadata:
+      labels:
+        app: mailpit
+    spec:
+      containers:
+        - name: mailpit
+          image: axllent/mailpit:latest
+          ports:
+            - { name: smtp, containerPort: 1025 }
+            - { name: http, containerPort: 8025 }
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+---
+# type LoadBalancer : avec Docker Desktop, le port est publié sur localhost (UI : http://localhost:8025)
+apiVersion: v1
+kind: Service
+metadata:
+  name: mailpit
+  namespace: shop
+spec:
+  type: LoadBalancer
+  selector:
+    app: mailpit
+  ports:
+    - { name: smtp, port: 1025, targetPort: smtp }
+    - { name: http, port: 8025, targetPort: http }

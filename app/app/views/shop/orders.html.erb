@@ -1,0 +1,6 @@
+<% content_for :title, "My orders" %>
+<% content_for :head, vite_javascript_tag("application.tsx") %>
+
+<div data-react-component="MyOrders" data-customer-id="<%= current_customer.id %>">
+  <p class="muted">Loading your orders…</p>
+</div>

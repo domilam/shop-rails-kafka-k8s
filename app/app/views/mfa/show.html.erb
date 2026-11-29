@@ -1,0 +1,24 @@
+<% content_for :title, "Security" %>
+<div class="card auth-card wide">
+  <h1>Security</h1>
+
+  <dl class="details">
+    <dt>Two-factor authentication</dt>
+    <dd><span class="badge badge-ok">Enabled</span> (authenticator app)</dd>
+    <dt>Backup codes remaining</dt>
+    <dd><%= current_customer.otp_backup_codes&.size.to_i %></dd>
+  </dl>
+
+  <h2>Generate new backup codes</h2>
+  <p class="muted">Your current backup codes will stop working. Confirm with a code from your authenticator app.</p>
+  <%= form_with url: backup_codes_mfa_path, method: :post do |f| %>
+    <div class="field">
+      <%= f.label :otp_attempt, "Authentication code" %>
+      <%= f.text_field :otp_attempt, required: true, autocomplete: "one-time-code",
+                       inputmode: "numeric", pattern: "[0-9 ]{6,7}", maxlength: 7, class: "code-input" %>
+    </div>
+    <%= f.submit "Generate new backup codes", class: "button" %>
+  <% end %>
+
+  <p class="auth-links"><%= link_to "Change password or email", edit_customer_registration_path %></p>
+</div>

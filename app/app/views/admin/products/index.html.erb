@@ -1,0 +1,33 @@
+<% content_for :title, "Products" %>
+<div class="page-header">
+  <h1>Products</h1>
+  <%= link_to "New product", new_admin_product_path, class: "button" %>
+</div>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>SKU</th><th>Name</th><th class="num">Stock</th><th class="num">Unit price (excl. tax)</th>
+      <th class="num">Tax</th><th class="num">Price incl. tax</th><th>Status</th><th></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @products.each do |product| %>
+      <tr class="<%= "row-muted" unless product.active? %>">
+        <td><code><%= product.sku %></code></td>
+        <td><%= product.name %></td>
+        <td class="num"><span class="<%= "text-warn" if product.stock_quantity < 5 %>"><%= product.stock_quantity %></span></td>
+        <td class="num"><%= eur(product.unit_price) %></td>
+        <td class="num"><%= percent(product.tax_rate) %></td>
+        <td class="num"><%= eur(product.price_incl_tax) %></td>
+        <td><%= product.active? ? tag.span("Active", class: "badge badge-ok") : tag.span("Inactive", class: "badge") %></td>
+        <td class="actions">
+          <%= link_to "Edit", edit_admin_product_path(product) %>
+          <%= button_to "Delete", admin_product_path(product), method: :delete, class: "link-button danger",
+                        form: { onsubmit: "return confirm('Delete this product?')" } %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+<% if @products.empty? %><p class="muted">No products yet.</p><% end %>

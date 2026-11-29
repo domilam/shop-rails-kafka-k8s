@@ -1,0 +1,14 @@
+# Rien de local ni de secret dans l'image
+/.git
+/log/*
+/tmp/*
+/storage/*
+/node_modules
+/public/vite-dev
+/public/vite-test
+/public/vite
+/public/assets
+/config/master.key
+/.env*
+/test
+/script/smoke_test.rb

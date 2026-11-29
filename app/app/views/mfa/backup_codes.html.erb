@@ -1,0 +1,17 @@
+<% content_for :title, "Backup codes" %>
+<div class="card auth-card wide">
+  <h1>Save your backup codes</h1>
+  <p>
+    If you lose access to your authenticator app, you can sign in with one of these codes.
+    <strong>Each code works only once, and they will not be shown again.</strong>
+    Store them somewhere safe (a password manager, or printed).
+  </p>
+
+  <ul class="backup-codes">
+    <% @backup_codes.each do |code| %>
+      <li><code><%= code %></code></li>
+    <% end %>
+  </ul>
+
+  <%= link_to "I have saved my codes, continue", root_path, class: "button button-block" %>
+</div>
