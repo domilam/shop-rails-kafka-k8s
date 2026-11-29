@@ -36,14 +36,14 @@ jobs:
       DATABASE_PASSWORD: postgres
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: ruby/setup-ruby@v1
         with:
           working-directory: app
           bundler-cache: true          # bundle install + cache, Ruby version from app/.ruby-version
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -65,6 +65,6 @@ jobs:
     name: Production image builds
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build app/Dockerfile
         run: docker build -t shop-web:ci app
