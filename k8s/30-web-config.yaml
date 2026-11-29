@@ -15,3 +15,4 @@ data:
   SMTP_PORT: "1025"
   APP_HOST: localhost:3000       # utilisé dans les liens des emails
   FORCE_SSL: "false"             # HTTP simple en local ; en vrai, TLS terminé par l'ingress
+  REDIS_URL: redis://redis:6379/0  # Service "redis" : compteurs du limiteur partagés par tous les Pods

@@ -26,6 +26,7 @@ replication, failure modes, and the trade-offs behind each decision.
 - Orders: stock checked and reserved **in one transaction with row locks taken in a fixed order**
   (no overselling, no deadlocks), all-or-nothing, prices and VAT rates frozen on each order line,
   money computed in `BigDecimal` server-side and integer cents client-side, VAT rounded per line.
+- Login rate limiting shared by all replicas through Redis (fails open if Redis is down).
 - Storefront as React components on a JSON API (same origin, session cookie + CSRF token);
   back office (products, orders, customers) in server-rendered Rails views.
 
@@ -45,8 +46,8 @@ replication, failure modes, and the trade-offs behind each decision.
   PostgreSQL as a StatefulSet with a persistent volume; configuration in ConfigMaps, secrets generated at deploy time.
 
 **Tests and CI**
-- 17 tests (107 assertions): order placement and stock, sign-up/confirmation, MFA enrolment and login, replay,
-  backup codes, lockout, rate limiting, admin access, API.
+- 21 tests (115 assertions): order placement and stock, sign-up/confirmation, MFA enrolment and login, replay,
+  backup codes, lockout, rate limiting (shared across instances, fail-open), admin access, API.
 - An end-to-end smoke test against the running app (sign-up → e-mail → MFA → order through the API).
 - GitHub Actions: TypeScript type check, test suite against PostgreSQL, production image build.
 
@@ -60,7 +61,8 @@ These were real issues met while building the lab, kept here because the analysi
 | JDBC sink task `FAILED` after a migration | Automatic schema evolution cannot add a `NOT NULL` column without default (`updated_at`) | Pre-create the replica schema; replay it after migrations that add columns |
 | Replica empty at start-up | Sink subscribed with a topic regex before the topics existed; the consumer rechecks metadata every 5 min by default | `consumer.override.metadata.max.age.ms=5000` |
 | Inserts from psql / BI tools failing | New `updated_at NOT NULL` column on tables also written outside Rails | Database-side `DEFAULT CURRENT_TIMESTAMP` |
-| With 3 web replicas, the login rate limit is per Pod | The limiter uses in-process memory | Next step: shared store (Redis) |
+| With 3 web replicas, 30 failed logins got through instead of 10 | The limiter counted in each Pod's memory | Counters in Redis, shared by all Pods: measured 10 (`scripts/test-rate-limit.ps1`) |
+| The same test first showed exactly 10 even without Redis | The client reused one TCP connection; Kubernetes balances per connection, so every request hit the same Pod | Test opens a new connection per attempt |
 
 ## Run it locally
 
@@ -92,7 +94,7 @@ Enable Kubernetes in Docker Desktop, stop the Compose stack to free memory (`doc
 
 ```powershell
 docker build -t shop-web:1.0 .\app
-powershell -ExecutionPolicy Bypass -File .\k8s\deploy.ps1          # namespace, secrets, Postgres, Mailpit, migrations, web ×3
+powershell -ExecutionPolicy Bypass -File .\k8s\deploy.ps1          # namespace, secrets, Postgres, Redis, Mailpit, migrations, web ×3
 kubectl get pods -n shop -w
 ```
 
@@ -104,7 +106,9 @@ image tag with `deploy.ps1 -Tag 1.1` and roll back, deploy a non-existent tag (o
 - **PostgreSQL is a single point of failure** in the Kubernetes setup (one instance). Next: CloudNativePG
   (primary + replicas, automatic failover) or a managed database. The Debezium replica is an *analytical*
   copy (asynchronous, without credentials) — not a failover target.
-- Shared rate-limit store (Redis) for multiple replicas.
+- Behind the local load balancer every client has the node's IP, so the per-IP limit is effectively global.
+  In production: trust the load balancer's `X-Forwarded-For` (trusted proxies) to rate-limit real client IPs.
+- Redis is a single instance; if it is down the limiter fails open (logged) and per-account lockout still applies.
 - Transactional outbox with Debezium to publish domain events reliably.
 - Streaming the CDC topics to a warehouse (e.g. Snowflake Kafka connector).
 - Demo credentials (`postgres`, `debezium`, admin seed) are intentionally simple and local-only.
@@ -118,7 +122,7 @@ sql/                 Source init script (tables, replication role, publication) 
 k8s/                 Kubernetes manifests and deploy script
 docker/rails-dev/    Development image (Ruby + Node)
 scripts/             Replication test script
-docker-compose.yml   Local stack: PostgreSQL ×2, Kafka (KRaft), Kafka Connect, Kafka UI, Mailpit, Rails
+docker-compose.yml   Local stack: PostgreSQL ×2, Kafka (KRaft), Kafka Connect, Kafka UI, Redis, Mailpit, Rails
 ```
 
 Code comments are written in French.

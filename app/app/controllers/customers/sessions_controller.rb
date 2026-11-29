@@ -5,8 +5,8 @@
 module Customers
   class SessionsController < Devise::SessionsController
     PENDING_TTL = 5.minutes
-    # Limiteur en mémoire (processus unique en dev ; en production : Redis / Solid Cache)
-    RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new
+    # Compteurs partagés par toutes les copies de l'app (Redis), voir config/initializers/rate_limit_store.rb
+    RATE_LIMIT_STORE = Rails.application.config.x.rate_limit_store
 
     # On authentifie nous-mêmes : la stratégie Warden par paramètres n'est jamais utilisée ici
     skip_before_action :allow_params_authentication!

@@ -1,7 +1,7 @@
 # Enrôlement de l'application d'authentification (TOTP) et codes de secours.
 class MfaController < ApplicationController
   ISSUER = "Shop".freeze
-  RATE_LIMIT_STORE = ActiveSupport::Cache::MemoryStore.new
+  RATE_LIMIT_STORE = Rails.application.config.x.rate_limit_store # partagé (Redis), voir config/initializers/rate_limit_store.rb
 
   before_action :authenticate_customer!
   skip_before_action :require_mfa!, only: %i[new create]
