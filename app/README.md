@@ -1,24 +1,14 @@
-# README
+# Shop application (Rails 8.1)
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+See the [main README](../README.md) for the architecture, how to run the stack and the design decisions.
 
-Things you may want to cover:
+Quick reference (inside the `web` container started by Docker Compose):
 
-* Ruby version
+```sh
+bin/rails test                               # RAILS_ENV=test, database shop_test
+bundle exec ruby script/smoke_test.rb        # end-to-end journey against the running app
+bin/rails console
+```
 
-* System dependencies
-
-* Configuration
-
-* Database creation
-
-* Database initialization
-
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+`db:migrate` never loads `db/schema.rb` (see `lib/tasks/safe_migrate.rake`); never run `db:prepare`,
+`db:schema:load` or `db:reset` against the development database `shop`.
