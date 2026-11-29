@@ -1,0 +1,61 @@
+#!/usr/bin/env ruby
+# Consommateur Kafka du topic shop.order.events : envoie les emails de commande.
+#   bin/order-notifier          (variables : KAFKA_BROKERS, ORDER_EVENTS_TOPIC)
+#
+# Offsets commités APRÈS le traitement (enable.auto.commit=false) : un crash avant le commit fait
+# relire le message, et OrderEventHandler ignore les doublons. Résultat : traitement effectif une fois.
+require_relative "../config/environment"
+require "rdkafka"
+
+$stdout.sync = true # logs visibles immédiatement dans "docker compose logs" (pas de tampon)
+
+brokers = ENV.fetch("KAFKA_BROKERS", "kafka:29092")
+topic = ENV.fetch("ORDER_EVENTS_TOPIC", "shop.order.events")
+log = ActiveSupport::Logger.new($stdout)
+log.formatter = ->(_severity, time, _progname, msg) { "#{time.strftime('%H:%M:%S')} [order-notifier] #{msg}\n" }
+
+consumer = Rdkafka::Config.new(
+  "bootstrap.servers" => brokers,
+  "group.id" => OrderEventHandler::CONSUMER,
+  "enable.auto.commit" => false,
+  "auto.offset.reset" => "earliest",          # premier démarrage : traiter tout l'historique du topic
+  "topic.metadata.refresh.interval.ms" => 5_000
+).consumer
+
+running = true
+%w[INT TERM].each { |signal| trap(signal) { running = false } }
+
+consumer.subscribe(topic)
+log.info("listening on #{topic} (#{brokers})")
+
+begin
+  while running
+    message = nil
+    begin
+      message = consumer.poll(1_000)
+      next unless message
+
+      headers = message.headers.transform_keys(&:to_s)
+      event_id = headers["id"].to_s
+      event_type = headers["eventType"].to_s
+      payload = JSON.parse(message.payload.to_s)
+
+      result = OrderEventHandler.call(event_id: event_id, event_type: event_type, payload: payload)
+      log.info("#{event_type} order=#{message.key} event=#{event_id[0, 8]} offset=#{message.offset} -> #{result}")
+      consumer.commit
+    rescue Rdkafka::RdkafkaError => e
+      # Le topic n'existe pas encore (aucune commande depuis le démarrage) : on attend
+      raise unless e.code == :unknown_topic_or_part
+
+      sleep 2
+    rescue StandardError => e
+      # Pas de commit : on revient sur ce message pour le retraiter, après une pause
+      log.error("#{e.class}: #{e.message} (will retry)")
+      consumer.seek(message) if message
+      sleep 5
+    end
+  end
+ensure
+  consumer.close
+  log.info("stopped")
+end

@@ -35,3 +35,5 @@ gem "rqrcode"
 gem "vite_rails"
 
 gem "redis", "~> 5.4"
+
+gem "rdkafka", "~> 0.31.0"

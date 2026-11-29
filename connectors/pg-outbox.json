@@ -1,0 +1,33 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+
+  "database.hostname": "pg-source",
+  "database.port": "5432",
+  "database.user": "debezium",
+  "database.password": "debezium",
+  "database.dbname": "shop",
+
+  "topic.prefix": "outbox",
+  "table.include.list": "public.outbox_events",
+  "plugin.name": "pgoutput",
+  "publication.name": "dbz_outbox",
+  "publication.autocreate.mode": "disabled",
+  "slot.name": "debezium_outbox",
+  "snapshot.mode": "no_data",
+  "tombstones.on.delete": "false",
+
+  "transforms": "outbox",
+  "transforms.outbox.type": "io.debezium.transforms.outbox.EventRouter",
+  "transforms.outbox.table.field.event.id": "id",
+  "transforms.outbox.table.field.event.key": "aggregate_id",
+  "transforms.outbox.table.field.event.payload": "payload",
+  "transforms.outbox.route.by.field": "aggregate_type",
+  "transforms.outbox.route.topic.replacement": "shop.${routedByValue}.events",
+  "transforms.outbox.table.fields.additional.placement": "event_type:header:eventType",
+  "transforms.outbox.table.expand.json.payload": "true",
+
+  "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter.schemas.enable": "false"
+}
