@@ -25,6 +25,15 @@ consumer = Rdkafka::Config.new(
 running = true
 %w[INT TERM].each { |signal| trap(signal) { running = false } }
 
+# Chien de garde : si le consommateur a perdu sa place dans le groupe (session expirée pendant que
+# Kafka ne répondait plus) et ne retrouve aucune partition, il ne reçoit plus rien SANS planter.
+# Observé : groupe vide, lag croissant, processus toujours "Up". On sort alors en erreur pour que
+# Docker (restart: unless-stopped) / Kubernetes le redémarre proprement.
+# Armé seulement après une première affectation : au démarrage, le topic peut ne pas encore exister.
+watchdog_seconds = Integer(ENV.fetch("CONSUMER_WATCHDOG_SECONDS", "120"))
+was_assigned = false
+unassigned_since = nil
+
 consumer.subscribe(topic)
 log.info("listening on #{topic} (#{brokers})")
 
@@ -33,6 +42,18 @@ begin
     message = nil
     begin
       message = consumer.poll(1_000)
+
+      if consumer.assignment.empty?
+        unassigned_since ||= Time.now if was_assigned
+        if unassigned_since && Time.now - unassigned_since > watchdog_seconds
+          log.error("no partition assigned for #{watchdog_seconds}s (consumer group membership lost): exiting to be restarted")
+          exit 1
+        end
+      else
+        was_assigned = true
+        unassigned_since = nil
+      end
+
       next unless message
 
       headers = message.headers.transform_keys(&:to_s)

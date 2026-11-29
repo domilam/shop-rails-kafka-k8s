@@ -260,6 +260,8 @@ services:
       SMTP_PORT: "1025"
       APP_HOST: localhost:3000
       KAFKA_BROKERS: kafka:29092
+      # Délai avant redémarrage si le consommateur a perdu ses partitions (voir bin/order-notifier)
+      CONSUMER_WATCHDOG_SECONDS: ${CONSUMER_WATCHDOG_SECONDS:-120}
     volumes:
       - ./app:/rails
       - bundle:/usr/local/bundle
