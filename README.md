@@ -13,8 +13,11 @@ replication, failure modes, and the trade-offs behind each decision.
                         ┌──────────────── Kafka Connect ─────────────────┐
  Rails app ──writes──▶  pg-source ──WAL──▶ Debezium source ──▶ Kafka ──▶ Debezium JDBC sink ──▶ pg-target
  (shop + admin)        (database "shop")   (secrets stripped)  topics         (upserts, deletes)    (read replica)
+                            │
+                            └─ outbox_events ─WAL─▶ Debezium pg-outbox + EventRouter ─▶ shop.order.events ─▶ order-notifier
+                               (same transaction                                       (key = order id)    (idempotent consumer,
+                                as the order)                                                                order e-mails)
 ```
-
 ## What it demonstrates
 
 **Application (Rails 8.1, React 19, TypeScript)**
@@ -39,6 +42,17 @@ replication, failure modes, and the trade-offs behind each decision.
 - Resilience experiments: stop the sink or the target, keep writing, restart — Kafka retains the events and the
   replica catches up; monitor the WAL retained by the replication slot.
 
+**Transactional outbox (domain events)**
+- `OrderPlaced`, `OrderStatusChanged` and `OrderCancelled` are written to an `outbox_events` table **in the same
+  transaction** as the change they describe: no dual write to the database and Kafka, so no lost event and no event
+  for a rolled-back order.
+- A dedicated Debezium connector (own slot and publication) reads the table from the WAL; the **EventRouter** SMT
+  routes each row to `shop.<aggregate>.events`, keyed by order id (per-order ordering), event id and type in headers.
+- Events carry the state consumers need (customer, lines, totals), so consumers never query the shop database.
+- `order-notifier` consumes the topic and sends order e-mails. Kafka delivers *at least once*: the consumer claims
+  each event id in `processed_events` in the same transaction as its work and commits offsets afterwards, so a
+  redelivered event is ignored and a failed one is retried.
+
 **Kubernetes**
 - Production image (multi-stage, non-root, assets compiled at build time).
 - Stateless web tier: Deployment with 3 replicas, startup/readiness/liveness probes on `/up`,
@@ -46,8 +60,8 @@ replication, failure modes, and the trade-offs behind each decision.
   PostgreSQL as a StatefulSet with a persistent volume; configuration in ConfigMaps, secrets generated at deploy time.
 
 **Tests and CI**
-- 21 tests (115 assertions): order placement and stock, sign-up/confirmation, MFA enrolment and login, replay,
-  backup codes, lockout, rate limiting (shared across instances, fail-open), admin access, API.
+- 28 tests (145 assertions): order placement and stock, sign-up/confirmation, MFA enrolment and login, replay,
+  backup codes, lockout, rate limiting (shared across instances, fail-open), admin access, API, outbox atomicity, consumer idempotency and retry.
 - An end-to-end smoke test against the running app (sign-up → e-mail → MFA → order through the API).
 - GitHub Actions: TypeScript type check, test suite against PostgreSQL, production image build.
 
@@ -61,6 +75,8 @@ These were real issues met while building the lab, kept here because the analysi
 | JDBC sink task `FAILED` after a migration | Automatic schema evolution cannot add a `NOT NULL` column without default (`updated_at`) | Pre-create the replica schema; replay it after migrations that add columns |
 | Replica empty at start-up | Sink subscribed with a topic regex before the topics existed; the consumer rechecks metadata every 5 min by default | `consumer.override.metadata.max.age.ms=5000` |
 | Inserts from psql / BI tools failing | New `updated_at NOT NULL` column on tables also written outside Rails | Database-side `DEFAULT CURRENT_TIMESTAMP` |
+| The same outbox event reached Kafka twice (same id) | Kafka was starved of memory; the connector's producer retried a send that had in fact succeeded — at-least-once delivery in practice | The idempotent consumer logged `processed` then `duplicate`: one e-mail |
+| Outbox events not published for minutes | Under memory pressure (Kubernetes + full stack in 4 GB) the KRaft controller timed out and topic auto-creation stalled | Run the Compose stack and the Kubernetes demo one at a time |
 | With 3 web replicas, 30 failed logins got through instead of 10 | The limiter counted in each Pod's memory | Counters in Redis, shared by all Pods: measured 10 (`scripts/test-rate-limit.ps1`) |
 | The same test first showed exactly 10 even without Redis | The client reused one TCP connection; Kubernetes balances per connection, so every request hit the same Pod | Test opens a new connection per attempt |
 
@@ -80,6 +96,7 @@ docker compose up -d
 | E-mails (Mailpit catches everything, nothing is sent out) | http://localhost:8025 |
 | Kafka UI (topics, messages, connectors) | http://localhost:8080 |
 | Kafka Connect REST API | http://localhost:8083 |
+| Order events consumer logs | `docker compose logs -f order-notifier` |
 | Source / replica PostgreSQL | `localhost:5433` (`shop`) / `localhost:5434` (`shop_replica`), `postgres` / `postgres` |
 
 ```powershell
@@ -109,7 +126,8 @@ image tag with `deploy.ps1 -Tag 1.1` and roll back, deploy a non-existent tag (o
 - Behind the local load balancer every client has the node's IP, so the per-IP limit is effectively global.
   In production: trust the load balancer's `X-Forwarded-For` (trusted proxies) to rate-limit real client IPs.
 - Redis is a single instance; if it is down the limiter fails open (logged) and per-account lockout still applies.
-- Transactional outbox with Debezium to publish domain events reliably.
+- Outbox events are not consumed on Kubernetes (no Kafka there); `bin/rails outbox:purge` removes old rows.
+- The order e-mail is not transactional: a crash between sending and committing can send it twice (never zero).
 - Streaming the CDC topics to a warehouse (e.g. Snowflake Kafka connector).
 - Demo credentials (`postgres`, `debezium`, admin seed) are intentionally simple and local-only.
 
@@ -117,12 +135,12 @@ image tag with `deploy.ps1 -Tag 1.1` and roll back, deploy a non-existent tag (o
 
 ```
 app/                 Rails application (models, controllers, React front end in app/frontend, tests)
-connectors/          Debezium source and JDBC sink connector configurations
+connectors/          Debezium connectors: replication source, JDBC sink, outbox (EventRouter)
 sql/                 Source init script (tables, replication role, publication) and replica schema
 k8s/                 Kubernetes manifests and deploy script
 docker/rails-dev/    Development image (Ruby + Node)
 scripts/             Replication test script
-docker-compose.yml   Local stack: PostgreSQL ×2, Kafka (KRaft), Kafka Connect, Kafka UI, Redis, Mailpit, Rails
+docker-compose.yml   Local stack: PostgreSQL ×2, Kafka (KRaft), Kafka Connect, Kafka UI, Redis, Mailpit, Rails, order-notifier
 ```
 
 Code comments are written in French.

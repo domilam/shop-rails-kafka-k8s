@@ -1,0 +1,10 @@
+Hello <%= @order.dig(:customer, :first_name) %>,
+
+Your order #<%= @order[:order_id] %> is now: <%= @order[:status].to_s.humanize %>.
+<% if @order[:status].to_s == "cancelled" -%>
+The reserved items have been returned to stock.
+<% end -%>
+
+Total: <%= @order[:total] %> €
+
+— The Shop

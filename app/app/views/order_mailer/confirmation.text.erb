@@ -1,0 +1,15 @@
+Hello <%= @order.dig(:customer, :first_name) %>,
+
+Thank you for your order #<%= @order[:order_id] %>.
+
+<% @order[:items].each do |item| -%>
+  <%= item[:quantity] %> × <%= item[:name] %>  —  <%= item[:line_total] %> €
+<% end -%>
+
+Total excl. tax: <%= @order[:subtotal] %> €
+VAT:             <%= @order[:tax_amount] %> €
+Total:           <%= @order[:total] %> €
+
+No payment is required.
+
+— The Shop

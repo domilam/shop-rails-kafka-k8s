@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_090006) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -66,6 +66,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_090006) do
     t.decimal "tax_amount", precision: 10, scale: 2
     t.datetime "updated_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
     t.index ["customer_id"], name: "index_orders_on_customer_id"
+  end
+
+  create_table "outbox_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "aggregate_type", null: false
+    t.string "aggregate_id", null: false
+    t.string "event_type", null: false
+    t.jsonb "payload", null: false
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.index ["created_at"], name: "index_outbox_events_on_created_at"
+  end
+
+  create_table "processed_events", primary_key: ["consumer", "event_id"], force: :cascade do |t|
+    t.string "consumer", null: false
+    t.uuid "event_id", null: false
+    t.datetime "processed_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
   end
 
   create_table "products", force: :cascade do |t|

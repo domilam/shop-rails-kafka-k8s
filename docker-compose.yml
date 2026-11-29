@@ -142,6 +142,25 @@ services:
         echo "==> Connecteurs enregistrés"
     restart: "no"
 
+  # Connecteur de l'outbox : après les migrations (la publication dbz_outbox est créée par une migration),
+  # donc une fois "web" en bonne santé.
+  outbox-init:
+    image: curlimages/curl:8.10.1
+    container_name: outbox-init
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - ./connectors:/connectors:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        echo "==> Enregistrement du connecteur pg-outbox"
+        curl -sf -X PUT -H 'Content-Type: application/json' --data @/connectors/pg-outbox.json http://connect:8083/connectors/pg-outbox/config
+        echo
+    restart: "no"
+
   # ---------------------------------------------------------------- UI (topics, messages, connecteurs)
   kafka-ui:
     image: ghcr.io/kafbat/kafka-ui:latest
@@ -212,6 +231,39 @@ services:
       - node_modules:/rails/node_modules  # paquets npm (idem)
     stdin_open: true
     tty: true
+    # Sain = migrations faites et serveur démarré (bin/docker-dev-start migre avant de lancer Puma)
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3000/up > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 120s
+
+  # ---------------------------------------------------------------- Consommateur des événements de commande (outbox)
+  # Lit shop.order.events et envoie les emails de commande (Mailpit). Même code et même image que "web".
+  order-notifier:
+    image: shop-rails-dev
+    container_name: order-notifier
+    command: ["bundle", "exec", "ruby", "bin/order-notifier"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+      outbox-init:
+        condition: service_completed_successfully
+    env_file: .env
+    environment:
+      DATABASE_HOST: pg-source
+      DATABASE_PORT: "5432"
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: postgres
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      APP_HOST: localhost:3000
+      KAFKA_BROKERS: kafka:29092
+    volumes:
+      - ./app:/rails
+      - bundle:/usr/local/bundle
+    restart: unless-stopped
 
 volumes:
   kafka-data:

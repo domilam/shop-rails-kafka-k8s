@@ -47,6 +47,8 @@ class OrderPlacement
         tax_amount: items.sum(&:line_tax),
         amount: items.sum(&:line_total)
       )
+      # Même transaction que la commande : l'événement existe si et seulement si la commande existe
+      order.publish_event!("OrderPlaced")
       order
     end
   end
