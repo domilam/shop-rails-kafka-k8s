@@ -69,4 +69,11 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # Logs JSON (LOG_FORMAT=json, activé dans docker-compose) ; sinon les logs texte habituels
+  if JsonLogging.enabled?
+    config.logger = JsonLogging.logger(service: ENV.fetch("SERVICE_NAME", "web"))
+    config.log_tags = []
+    config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
+  end
 end

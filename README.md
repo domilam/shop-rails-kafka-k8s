@@ -53,6 +53,14 @@ replication, failure modes, and the trade-offs behind each decision.
   each event id in `processed_events` in the same transaction as its work and commits offsets afterwards, so a
   redelivered event is ignored and a failed one is retried.
 
+**Observability: correlation id and structured logs**
+- Every HTTP request gets a **correlation id** (the `X-Request-Id`, taken from the client or generated, and returned in the
+  response). It is stored with each outbox event, carried as the Kafka header `correlationId`, restored by the consumer,
+  and added to the order e-mail (`X-Correlation-Id`): one id follows an order across every service.
+- **JSON logs** (`LOG_FORMAT=json`): one line per log, with `service`, `level` and `correlation_id`; one line per HTTP
+  request (lograge) with status, duration, DB time and customer id. Filtering on one id in a tool like Datadog shows the
+  whole journey of an order.
+
 **Kubernetes**
 - Production image (multi-stage, non-root, assets compiled at build time).
 - Stateless web tier: Deployment with 3 replicas, startup/readiness/liveness probes on `/up`,
@@ -60,8 +68,8 @@ replication, failure modes, and the trade-offs behind each decision.
   PostgreSQL as a StatefulSet with a persistent volume; configuration in ConfigMaps, secrets generated at deploy time.
 
 **Tests and CI**
-- 28 tests (145 assertions): order placement and stock, sign-up/confirmation, MFA enrolment and login, replay,
-  backup codes, lockout, rate limiting (shared across instances, fail-open), admin access, API, outbox atomicity, consumer idempotency and retry.
+- 35 tests (171 assertions): order placement and stock, sign-up/confirmation, MFA enrolment and login, replay,
+  backup codes, lockout, rate limiting (shared across instances, fail-open), admin access, API, outbox atomicity, consumer idempotency and retry, correlation id propagation, JSON log format.
 - An end-to-end smoke test against the running app (sign-up → e-mail → MFA → order through the API).
 - GitHub Actions: TypeScript type check, test suite against PostgreSQL, production image build.
 
@@ -98,6 +106,7 @@ docker compose up -d
 | Kafka UI (topics, messages, connectors) | http://localhost:8080 |
 | Kafka Connect REST API | http://localhost:8083 |
 | Order events consumer logs | `docker compose logs -f order-notifier` |
+| Follow one order across services | `docker compose logs web order-notifier \| Select-String <correlation_id>` |
 | Source / replica PostgreSQL | `localhost:5433` (`shop`) / `localhost:5434` (`shop_replica`), `postgres` / `postgres` |
 
 ```powershell

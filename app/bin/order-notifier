@@ -11,8 +11,20 @@ $stdout.sync = true # logs visibles immédiatement dans "docker compose logs" (p
 
 brokers = ENV.fetch("KAFKA_BROKERS", "kafka:29092")
 topic = ENV.fetch("ORDER_EVENTS_TOPIC", "shop.order.events")
-log = ActiveSupport::Logger.new($stdout)
-log.formatter = ->(_severity, time, _progname, msg) { "#{time.strftime('%H:%M:%S')} [order-notifier] #{msg}\n" }
+# LOG_FORMAT=json : une ligne JSON par log, avec le correlation_id de la commande (lib/logging/json_logging.rb).
+# Sinon : texte lisible. Les champs sont les mêmes dans les deux cas.
+log = if JsonLogging.enabled?
+  JsonLogging.logger(service: "order-notifier")
+else
+  ActiveSupport::Logger.new($stdout).tap do |text_logger|
+    text_logger.formatter = lambda do |_severity, time, _progname, msg|
+      fields = msg.is_a?(Hash) ? msg.except(:message).map { |key, value| "#{key}=#{value}" }.join(" ") : ""
+      text = msg.is_a?(Hash) ? msg[:message] : msg
+      cid = Current.correlation_id ? " cid=#{Current.correlation_id[0, 8]}" : ""
+      "#{time.strftime('%H:%M:%S')} [order-notifier] #{text} #{fields}#{cid}".rstrip + "\n"
+    end
+  end
+end
 
 consumer = Rdkafka::Config.new(
   "bootstrap.servers" => brokers,
@@ -35,7 +47,7 @@ was_assigned = false
 unassigned_since = nil
 
 consumer.subscribe(topic)
-log.info("listening on #{topic} (#{brokers})")
+log.info(message: "listening", topic: topic, brokers: brokers)
 
 begin
   while running
@@ -46,7 +58,8 @@ begin
       if consumer.assignment.empty?
         unassigned_since ||= Time.now if was_assigned
         if unassigned_since && Time.now - unassigned_since > watchdog_seconds
-          log.error("no partition assigned for #{watchdog_seconds}s (consumer group membership lost): exiting to be restarted")
+          log.error(message: "no partition assigned, consumer group membership lost: exiting to be restarted",
+                    watchdog_seconds: watchdog_seconds)
           exit 1
         end
       else
@@ -61,8 +74,12 @@ begin
       event_type = headers["eventType"].to_s
       payload = JSON.parse(message.payload.to_s)
 
-      result = OrderEventHandler.call(event_id: event_id, event_type: event_type, payload: payload)
-      log.info("#{event_type} order=#{message.key} event=#{event_id[0, 8]} offset=#{message.offset} -> #{result}")
+      # Le correlation_id de la requête d'origine (en-tête Kafka) : présent dans les logs et l'email
+      Current.set(correlation_id: headers["correlationId"].presence || event_id) do
+        result = OrderEventHandler.call(event_id: event_id, event_type: event_type, payload: payload)
+        log.info(message: "event handled", event_type: event_type, order_id: message.key, event_id: event_id,
+                 partition: message.partition, offset: message.offset, result: result)
+      end
       consumer.commit
     rescue Rdkafka::RdkafkaError => e
       # Le topic n'existe pas encore (aucune commande depuis le démarrage) : on attend
@@ -71,12 +88,13 @@ begin
       sleep 2
     rescue StandardError => e
       # Pas de commit : on revient sur ce message pour le retraiter, après une pause
-      log.error("#{e.class}: #{e.message} (will retry)")
+      log.error(message: "event processing failed, will retry", error: e.class.name, detail: e.message,
+                offset: message&.offset)
       consumer.seek(message) if message
       sleep 5
     end
   end
 ensure
   consumer.close
-  log.info("stopped")
+  log.info(message: "stopped")
 end

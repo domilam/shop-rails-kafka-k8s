@@ -11,7 +11,9 @@ class OutboxEvent < ApplicationRecord
       raise ArgumentError, "OutboxEvent.publish! must run inside the business transaction"
     end
 
-    create!(aggregate_type: aggregate_type, aggregate_id: aggregate_id.to_s, event_type: event_type, payload: payload)
+    create!(aggregate_type: aggregate_type, aggregate_id: aggregate_id.to_s, event_type: event_type, payload: payload,
+            # Hors requête HTTP (console, tâche planifiée) : un nouvel identifiant
+            correlation_id: Current.correlation_id.presence || SecureRandom.uuid)
   end
 
   # Les lignes ne servent qu'à être lues dans le WAL par Debezium : on peut purger les anciennes.

@@ -2,6 +2,10 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
+  # Correlation id = identifiant de la requête (en-tête X-Request-Id reçu, sinon généré par Rails,
+  # et renvoyé dans la réponse). Il suit ensuite l'opération dans l'outbox, Kafka et les consommateurs.
+  prepend_before_action { Current.correlation_id = request.request_id }
+
   before_action :configure_permitted_parameters, if: :devise_controller?
   before_action :require_mfa!
 

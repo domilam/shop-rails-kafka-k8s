@@ -24,8 +24,9 @@ class RateLimitStoreTest < ActiveSupport::TestCase
 
   test "Redis counters are shared between app instances" do
     skip "REDIS_URL not set" if ENV["REDIS_URL"].blank?
-    pod_a = RateLimitStore.build
-    pod_b = RateLimitStore.build
+    # Délais larges : on teste le partage du compteur, pas la vitesse de Redis (machine de CI chargée)
+    pod_a = RateLimitStore.build(ENV["REDIS_URL"], connect_timeout: 5, read_timeout: 5, write_timeout: 5)
+    pod_b = RateLimitStore.build(ENV["REDIS_URL"], connect_timeout: 5, read_timeout: 5, write_timeout: 5)
 
     assert_equal 1, pod_a.increment(@key, 1, expires_in: 1.minute)
     assert_equal 2, pod_b.increment(@key, 1, expires_in: 1.minute)

@@ -40,6 +40,17 @@ class OutboxTest < ActiveSupport::TestCase
     assert_equal "cancelled", events.last.payload["status"]
   end
 
+  test "events carry the current correlation id, or a new one outside a request" do
+    Current.set(correlation_id: "req-42") do
+      OrderPlacement.new(@customer, [{ product_id: @mug.id, quantity: 1 }]).call
+    end
+    assert_equal "req-42", OutboxEvent.last.correlation_id
+
+    Current.reset
+    OrderPlacement.new(@customer, [{ product_id: @mug.id, quantity: 1 }]).call
+    assert_match(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/, OutboxEvent.order(:created_at).last.correlation_id)
+  end
+
   test "purge removes only old events" do
     OutboxEvent.create!(aggregate_type: "order", aggregate_id: "1", event_type: "OrderPlaced", payload: { order_id: 1 }, created_at: 8.days.ago)
     recent = OutboxEvent.create!(aggregate_type: "order", aggregate_id: "2", event_type: "OrderPlaced", payload: { order_id: 2 })

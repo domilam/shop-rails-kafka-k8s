@@ -8,14 +8,15 @@
 # une panne de Redis ne doit pas empêcher tout le monde de se connecter ; le verrouillage du compte
 # après 5 échecs (Devise lockable, en base) continue de protéger chaque compte.
 module RateLimitStore
-  def self.build(redis_url = ENV["REDIS_URL"])
+  # Délais courts par défaut : un Redis lent ne doit pas bloquer les connexions (on laisse passer).
+  def self.build(redis_url = ENV["REDIS_URL"], connect_timeout: 1, read_timeout: 0.5, write_timeout: 0.5)
     return ActiveSupport::Cache::MemoryStore.new if redis_url.blank?
 
     ActiveSupport::Cache::RedisCacheStore.new(
       url: redis_url,
       namespace: "rate-limit:#{Rails.env}",   # dev / test / production ne se mélangent pas
       pool: { size: ENV.fetch("RAILS_MAX_THREADS", 3).to_i, timeout: 1 },
-      connect_timeout: 1, read_timeout: 0.5, write_timeout: 0.5,
+      connect_timeout: connect_timeout, read_timeout: read_timeout, write_timeout: write_timeout,
       error_handler: lambda { |method:, returning:, exception:|
         Rails.logger.warn("[rate-limit] Redis unavailable (#{method}): #{exception.class}: #{exception.message}")
       }
