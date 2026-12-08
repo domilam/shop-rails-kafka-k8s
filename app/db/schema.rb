@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_08_090001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -74,6 +74,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_100001) do
     t.string "event_type", null: false
     t.jsonb "payload", null: false
     t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.string "correlation_id"
     t.index ["created_at"], name: "index_outbox_events_on_created_at"
   end
 

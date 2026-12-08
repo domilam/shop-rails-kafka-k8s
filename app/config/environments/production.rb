@@ -32,8 +32,13 @@ Rails.application.configure do
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Log to STDOUT with the current request id as a default log tag.
-  config.log_tags = [ :request_id ]
-  config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
+  # LOG_FORMAT=json : une ligne JSON par log, avec le correlation_id (lib/logging/json_logging.rb)
+  config.log_tags = JsonLogging.enabled? ? [] : [ :request_id ]
+  config.logger   = if JsonLogging.enabled?
+    JsonLogging.logger(service: ENV.fetch("SERVICE_NAME", "web"))
+  else
+    ActiveSupport::TaggedLogging.logger(STDOUT)
+  end
 
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")

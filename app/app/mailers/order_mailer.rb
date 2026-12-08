@@ -2,6 +2,9 @@
 class OrderMailer < ApplicationMailer
   default from: "Shop <orders@shop.local>"
 
+  # Le correlation_id de la commande, visible dans les en-têtes de l'email (Mailpit : onglet Headers)
+  before_action { headers["X-Correlation-Id"] = Current.correlation_id if Current.correlation_id.present? }
+
   def confirmation(payload)
     @order = payload.deep_symbolize_keys
     mail to: @order.dig(:customer, :email), subject: "Your order ##{@order[:order_id]} is confirmed"

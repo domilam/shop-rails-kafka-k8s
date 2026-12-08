@@ -40,6 +40,14 @@ class OrderEventHandlerTest < ActiveSupport::TestCase
     OrderMailer.delivery_method = :test
   end
 
+  test "the e-mail carries the correlation id of the order" do
+    Current.set(correlation_id: "checkout-abc-123") { handle(@event) }
+
+    assert_equal "checkout-abc-123", ActionMailer::Base.deliveries.last.header["X-Correlation-Id"].value
+  ensure
+    Current.reset
+  end
+
   test "unknown event types are ignored" do
     assert_no_emails { assert_equal :ignored, OrderEventHandler.call(event_id: SecureRandom.uuid, event_type: "Other", payload: {}) }
   end

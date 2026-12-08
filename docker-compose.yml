@@ -225,6 +225,10 @@ services:
       SMTP_PORT: "1025"
       APP_HOST: localhost:3000
       REDIS_URL: redis://redis:6379/0
+      # Logs JSON structurés avec correlation_id (lib/logging/json_logging.rb)
+      LOG_FORMAT: json
+      RAILS_LOG_LEVEL: info
+      SERVICE_NAME: web
     volumes:
       - ./app:/rails
       - bundle:/usr/local/bundle          # gems (hors du disque Windows, plus rapide)
@@ -260,6 +264,8 @@ services:
       SMTP_PORT: "1025"
       APP_HOST: localhost:3000
       KAFKA_BROKERS: kafka:29092
+      LOG_FORMAT: json
+      RAILS_LOG_LEVEL: info
       # Délai avant redémarrage si le consommateur a perdu ses partitions (voir bin/order-notifier)
       CONSUMER_WATCHDOG_SECONDS: ${CONSUMER_WATCHDOG_SECONDS:-120}
     volumes:
