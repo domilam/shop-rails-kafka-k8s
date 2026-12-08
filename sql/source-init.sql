@@ -34,7 +34,14 @@ INSERT INTO orders (customer_id, amount, status) VALUES
     (3, 300.00, 'PAID');
 
 -- ------------------------------------------------------------------ Utilisateur dédié à Debezium (moindre privilège)
-CREATE ROLE debezium WITH LOGIN REPLICATION PASSWORD 'debezium';
+-- Rôle commun à tout le serveur : créé une seule fois (le script est aussi rejoué sur la base de test cdc_test)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'debezium') THEN
+        CREATE ROLE debezium WITH LOGIN REPLICATION PASSWORD 'debezium';
+    END IF;
+END
+$$;
 GRANT USAGE  ON SCHEMA public TO debezium;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO debezium;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO debezium;

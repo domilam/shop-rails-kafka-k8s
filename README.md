@@ -39,6 +39,9 @@ replication, failure modes, and the trade-offs behind each decision.
   removed by the source connector (`column.exclude.list`) *before* Kafka — verified in the topics and the replica.
 - Replica schema created up front (`sql/target-schema.sql`): the sink's automatic schema evolution cannot add a
   `NOT NULL` column without default to an existing table and fails the task.
+- **Isolated replication test** (`scripts/test-replication.ps1`): it creates temporary databases from the same SQL
+  scripts, registers temporary connectors (own slot and topics), checks snapshot + INSERT/UPDATE/DELETE, then removes
+  everything. The `shop` database and its connectors are never touched (`-Keep` keeps the environment for inspection).
 - Resilience experiments: stop the sink or the target, keep writing, restart — Kafka retains the events and the
   replica catches up; monitor the WAL retained by the replication slot.
 
@@ -110,7 +113,7 @@ docker compose up -d
 | Source / replica PostgreSQL | `localhost:5433` (`shop`) / `localhost:5434` (`shop_replica`), `postgres` / `postgres` |
 
 ```powershell
-.\scripts\test-replication.ps1                                     # end-to-end replication check
+.\scripts\test-replication.ps1                                     # end-to-end replication check (temporary databases)
 docker compose exec -e RAILS_ENV=test web bin/rails test           # test suite
 docker compose exec web bundle exec ruby script/smoke_test.rb      # full user journey against the running app
 ```
